@@ -6,13 +6,13 @@ import {HouseAssets, HouseScreen} from "./model/house.js";
 import DataPanel from "./components/DataPanel.vue";
 import mHeader from "./components/mHeader/index.vue";
 import mMenu from "./components/mMenu/index.vue";
-import mMenuItem from "./components/mMenuItem/index.vue";
 import emitter from "./utils/emitter.js";
 import { getStatisticForScreen } from "./api";
 
 const activeCanvasScreen = shallowRef<HouseScreen | null>(null);
 const assets = shallowRef<HouseAssets | null>(null)
 const state = reactive({
+  activeIndex: "1",
   progress: 0,
   showDataPanels: true, // 控制侧边数据面板显示
   /** 与 HouseScreen._rotationPaused 同步：true 表示当前未旋转，按钮显示「播放动画」 */
@@ -196,16 +196,6 @@ function releaseThreeJsResources() {
   }
 }
 
-function toggleRotationAnimation() {
-  const screen = activeCanvasScreen.value;
-  if (!screen) return;
-  state.rotationPaused = screen.toggleRotationPaused();
-}
-
-function setShowDataPanels (){
-  state.showDataPanels = !state.showDataPanels
-}
-
 function initScene() {
   // 初始化资源
   initAssets(async () => {
@@ -237,7 +227,7 @@ onBeforeUnmount(()=>{
 
 <template>
   <div id="large-screen">
-    <m-header title="战训实验室管理面板" sub-text="digital 3D display" class="m-header">
+    <m-header title="智能物联网作战平台" sub-text="嘉兴技侦" class="m-header">
       <template v-slot:left>
         <div class="m-header-weather"><span>已连接</span></div>
       </template>
@@ -250,9 +240,7 @@ onBeforeUnmount(()=>{
     </m-header>
     <div class="top-menu">
         <mMenu :default-active="state.activeIndex">
-          <mMenuItem @click="toggleRotationAnimation" index="1">{{ state.rotationPaused ? '播放动画' : '停止动画' }}</mMenuItem>
         <div class="top-menu-mid-space"></div>
-          <mMenuItem @click="setShowDataPanels" index="2">隐藏仪表</mMenuItem>
       </mMenu>
     </div>
     <!-- 左侧数据面板：环境监测 + 内容存储量 + 设备规模 -->

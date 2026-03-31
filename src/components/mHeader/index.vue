@@ -80,7 +80,7 @@ defineProps({
   top: 0;
   right: 0;
   width: 100%;
-  height: 90px;
+  height: 105px;
   z-index: 2;
   &-wrap {
     position: absolute;
@@ -88,28 +88,41 @@ defineProps({
     transform: translateX(-50%);
 
     width: 1920px;
-    height: 90px;
+    height: 105px;
     margin: 0 auto;
     background: url("/src/assets/images/header-bg.png");
-    background-size: 100%;
+    background-repeat: no-repeat;
+    background-position: center top;
+    background-size: 100% 100%;
     text-align: center;
     box-sizing: border-box;
     padding-top: 10px;
   }
 
   &-title {
+    position: absolute;
+    top: 5px;
+    left: 50%;
+    transform: translateX(-50%);
+
     color: #fff;
     font-size: 44px;
     letter-spacing: 1px;
     background: -webkit-linear-gradient(rgba(117, 232, 255, 1), rgba(255, 255, 255, 1));
+    background-clip: text;
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
   }
   &-subtext {
-    opacity: 0.64;
-    font-size: 12px;
+    position: absolute;
+    top: 65px;
+    left: 50%;
+    transform: translateX(-50%);
+
+    opacity: 0.75;
+    font-size: 24px;
     letter-spacing: 3px;
-    font-weight: 300;
+    font-weight: 600;
     line-height: 14.4px;
     color: rgba(196, 243, 254, 1);
   }

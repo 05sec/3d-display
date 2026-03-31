@@ -9,8 +9,7 @@ import {
   getAgentCount,
   getInnerNetDeviceCount,
   getAgentMicRecordCount,
-  getAgentPhotoCount,
-  updateApiConfig
+  getAgentPhotoCount
 } from './index';
 
 // 如果需要更新配置（例如从用户输入获取）

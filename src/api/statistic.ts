@@ -45,6 +45,10 @@ async function request<T>(
   return data;
 }
 
+function unwrapResponseData<T>(response: ApiResponse<T>): T {
+  return (response.data ?? (response as unknown as T));
+}
+
 /**
  * GetStatisticForScreen - 获取大屏统计信息
  * 获取终端总数、在线数、内网设备数、音频数、图像数等统计信息
@@ -69,7 +73,7 @@ export async function getStatisticForScreen(
     }
   );
 
-  return response.data || response;
+  return unwrapResponseData(response);
 }
 
 /**
@@ -84,7 +88,7 @@ export async function getAgentCount(): Promise<GetAgentCountResponse> {
     }
   );
 
-  return response.data || response;
+  return unwrapResponseData(response);
 }
 
 /**
@@ -106,7 +110,7 @@ export async function getInnerNetDeviceCount(
     }
   );
 
-  return response.data || response;
+  return unwrapResponseData(response);
 }
 
 /**
@@ -128,7 +132,7 @@ export async function getAgentMicRecordCount(
     }
   );
 
-  return response.data || response;
+  return unwrapResponseData(response);
 }
 
 /**
@@ -150,5 +154,5 @@ export async function getAgentPhotoCount(
     }
   );
 
-  return response.data || response;
+  return unwrapResponseData(response);
 }
