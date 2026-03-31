@@ -263,13 +263,7 @@ onBeforeUnmount(()=>{
       :statistics="state.statistics"
     />
     
-    <!-- 右侧数据面板：空气质量 + 能耗 + 在线状态 -->
-    <DataPanel 
-      v-if="state.showDataPanels"
-      position="right" 
-      :charts="['air-quality', 'energy', 'online-status']"
-      :statistics="state.statistics"
-    />
+    <!-- 右侧数据面板（空气质量/在线状态/24小时能耗）临时移除 -->
     
     <canvas id="canvas-screen"></canvas>
 
