@@ -115,7 +115,7 @@ defineProps({
   }
   &-subtext {
     position: absolute;
-    top: 65px;
+    top: 70px;
     left: 50%;
     transform: translateX(-50%);
 

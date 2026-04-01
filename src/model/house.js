@@ -29,6 +29,7 @@ import {
 import gsap from 'gsap';
 import { InteractionManager } from 'three.interactive';
 import emitter from '@/utils/emitter';
+import { getSpeakerRealtimeImages } from '@/api';
 
 import { Resource } from '@/mini3d';
 import { RadialGradientShader } from '@/mini3d/shader/RadialGradientShader';
@@ -262,6 +263,13 @@ export class HouseScreen extends Mini3d {
     const imageUrl = item.imageUrl;
     const cameraName = item.cameraName ?? '摄像头';
     const online = item.online ?? true;
+    const showAnchor = item.showAnchor ?? true;
+    const labelAnchorY = showAnchor ? (position.y + 0.6) : position.y;
+    const anchorAtPolylineStart = item.anchorAtPolylineStart ?? false;
+    const showActualAnchorDebug = item.showActualAnchorDebug ?? false;
+    const containerOffsetStyle = anchorAtPolylineStart
+      ? 'left: 20px; top: -163px;'
+      : '';
     if (!position || !imageUrl) return null;
     const statusText = online ? '在线' : '离线';
     const statusColor = online ? '#00ff88' : '#888';
@@ -269,25 +277,36 @@ export class HouseScreen extends Mini3d {
     label.init(
       `<div class="house-info-label" style="
           position: relative;
-          width: 400px; height: 300px;
+          width: 40px;
+          height: 40px;
           pointer-events: none;
+        ">
+        <div class="house-info-content" style="
+          position: absolute;
+          left: 50%;
+          top: 50%;
+          width: 400px;
+          height: 300px;
+          pointer-events: none;
+          ${containerOffsetStyle}
         ">
         <!-- 折线：拆分为水平线与竖直线，便于分别动画 -->
         <div class="line-h" style="
             position: absolute;
-            left: 12px;   /* 起点 X */
-            top: 12px;    /* 起点 Y */
-            width: 98px;  /* 横线长度：到达 box 左边缘 110 - 12 */
+            left: 0px;   /* 起点 X */
+            top: 0px;    /* 起点 Y */
+            width: 110px;  /* 横线长度：到达 box 左边缘 110 - 12 */
             border-top: 2px solid rgba(0,255,255,.8);
           "></div>
         <div class="line-v" style="
             position: absolute;
             left: 110px;   /* 与 box 左边缘对齐 */
-            top: 12px;    /* 与横线起点对齐 */
-            height: 78px; /* 到达 box 顶边 90 - 12 */
+            top: 0px;    /* 与横线起点对齐 */
+            height: 90px; /* 到达 box 顶边 90 - 12 */
             border-right: 2px solid rgba(0,255,255,.8);
           "></div>
 
+        ${showAnchor ? `
         <!-- 圆点 -->
         <div class="circle outer" style="
             position:absolute; left:12px; top:12px;
@@ -302,6 +321,7 @@ export class HouseScreen extends Mini3d {
             background:rgba(0,255,255,.95);
             box-shadow:0 0 10px rgba(0,255,255,.6), 0 0 20px rgba(0,255,255,.35);
           "></div>
+        ` : ''}
 
         <div class="box" style="
             position: absolute;
@@ -361,11 +381,31 @@ export class HouseScreen extends Mini3d {
             " />
           </div>
         </div>
+        </div>
       </div>`,
-      new Vector3(position.x, position.y + 0.6, position.z),
+      new Vector3(position.x, labelAnchorY, position.z),
     );
     this.label3d.setLabelStyle(label, 0.015, 'x', Math.PI / 2, 'auto');
     label.element.style.cursor = 'pointer';
+    if (showActualAnchorDebug) {
+      const debugAnchor = document.createElement('div');
+      debugAnchor.style.cssText = `
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 0;
+        height: 0;
+        pointer-events: none;
+        z-index: 9999;
+      `;
+      debugAnchor.innerHTML = `
+        <div style="position:absolute;left:-1px;top:-12px;width:2px;height:24px;background:#ff2bd6;box-shadow:0 0 8px rgba(255,43,214,.8);"></div>
+        <div style="position:absolute;left:-12px;top:-1px;width:24px;height:2px;background:#ff2bd6;box-shadow:0 0 8px rgba(255,43,214,.8);"></div>
+        <div style="position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:#ff2bd6;box-shadow:0 0 10px rgba(255,43,214,.95);"></div>
+        <div style="position:absolute;left:8px;top:-18px;color:#ff2bd6;font-size:12px;font-weight:700;white-space:nowrap;text-shadow:0 0 6px rgba(255,43,214,.9);">实际锚点</div>
+      `;
+      label.element.appendChild(debugAnchor);
+    }
     // 默认隐藏折线与对话框，待放大时显示
     const lineH = label.element.querySelector('.line-h');
     const lineV = label.element.querySelector('.line-v');
@@ -374,8 +414,8 @@ export class HouseScreen extends Mini3d {
     if (lineV) lineV.style.display = 'none';
     if (boxEl) boxEl.style.display = 'none';
     // 记录目标长度，便于动画
-    const H_LEN = 98; // 与样式保持一致
-    const V_LEN = 78; // 与样式保持一致
+    const H_LEN = 110; // 与样式保持一致
+    const V_LEN = 90; // 与样式保持一致
     label.element.addEventListener('click', (e) => {
       e.stopPropagation();
 
@@ -465,13 +505,20 @@ export class HouseScreen extends Mini3d {
 
   addMarkerAtPoint(point, imageUrl, options = {}) {
     if (!point || !imageUrl) return null;
-    const { cameraName = '摄像头', online = true } = options;
+    const {
+      cameraName = '摄像头',
+      online = true,
+      showAnchor = true,
+      showActualAnchorDebug = false,
+    } = options;
     
     const data = { 
       position: { x: point.x, y: point.y, z: point.z },
       imageUrl,
       cameraName,
       online,
+      showAnchor,
+      showActualAnchorDebug,
     };
     
     // 创建可视化标签（上半部分：摄像头名称+在线状态，下半部分：图片撑满）
@@ -484,7 +531,8 @@ export class HouseScreen extends Mini3d {
   createUserDefinedPoints() {
     const devicePoints = [
       { name: '米家智能门锁pro', x: -10.2, y: 2.0, z: -6.8 },
-      { name: '小爱触屏音箱8', x: 1, y: 1, z: -5.2 },
+      { name: '小爱触屏音箱8', x: 1, y: 1, z: -5.2, agentId: 'c93bf2ae7cb127e9c3ab36179364580e' },
+      { name: '天猫精灵CC8Pro', x: 2.2, y: 1.0, z: -5.4, agentId: '8e30bfcf537e2db22ca14d164f722341' },
       { name: '小米路由器4A千兆版', x: 3.6, y: 0.2, z: 6.8 },
       { name: '红米智能电视', x: -10.8, y: 1.4, z: 0.2 },
       { name: '小米人在传感器2S', x: -10.8, y: 0.4, z: 0.5 },
@@ -499,6 +547,30 @@ export class HouseScreen extends Mini3d {
       this.createPointAnchor(point);
       this.createPlanDeviceLabel(point);
     });
+
+    this.createSpeakerRealtimeLabels(devicePoints);
+  }
+
+  async createSpeakerRealtimeLabels(devicePoints = []) {
+    const targetPoints = devicePoints.filter((point) => point.agentId);
+    if (!targetPoints.length) return;
+
+    try {
+      const imageMap = await getSpeakerRealtimeImages(targetPoints.map((point) => point.agentId));
+      targetPoints.forEach((point) => {
+        const imageUrl = imageMap[point.agentId];
+        if (!imageUrl) return;
+        this.addMarkerAtPoint(point, imageUrl, {
+          cameraName: point.name,
+          online: true,
+          showAnchor: false,
+          anchorAtPolylineStart: true,
+          showActualAnchorDebug: false,
+        });
+      });
+    } catch (error) {
+      console.warn('获取音箱实时图像失败:', error);
+    }
   }
 
   // 使用同心圆锚点替代大黄点（与摄像头点位风格一致）

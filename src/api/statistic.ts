@@ -9,7 +9,10 @@ import type {
   GetAgentMicRecordCountResponse,
   GetAgentPhotoCountParams,
   GetAgentPhotoCountResponse,
-  ApiResponse
+  ApiResponse,
+  LoginResponse,
+  RealtimePhotoItem,
+  RealtimePhotoListResponse
 } from './types';
 
 /**
@@ -25,18 +28,25 @@ function formatTimestamp(dateTimeLocal: string | null | undefined): string | und
  */
 async function request<T>(
   url: string,
-  options: RequestInit = {}
+  options: RequestInit = {},
+  requestOptions: { skipAuth?: boolean; retryOnUnauthorized?: boolean } = {}
 ): Promise<ApiResponse<T>> {
+  const { skipAuth = false, retryOnUnauthorized = true } = requestOptions;
   const response = await fetch(`${API_CONFIG.baseUrl}${url}`, {
     ...options,
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${API_CONFIG.token}`,
+      ...(skipAuth ? {} : { 'Authorization': `Bearer ${API_CONFIG.token}` }),
       ...options.headers,
     },
   });
 
   const data = await response.json();
+
+  if (response.status === 401 && retryOnUnauthorized && !skipAuth) {
+    await loginAndRefreshToken();
+    return request<T>(url, options, { ...requestOptions, retryOnUnauthorized: false });
+  }
   
   if (!response.ok) {
     throw new Error(`请求失败: ${response.status} - ${JSON.stringify(data)}`);
@@ -47,6 +57,138 @@ async function request<T>(
 
 function unwrapResponseData<T>(response: ApiResponse<T>): T {
   return (response.data ?? (response as unknown as T));
+}
+
+let loginPromise: Promise<string> | null = null;
+
+function getByPath(source: unknown, path: string[]): unknown {
+  let current = source as Record<string, unknown> | undefined;
+  for (const key of path) {
+    if (!current || typeof current !== 'object' || !(key in current)) {
+      return undefined;
+    }
+    current = current[key] as Record<string, unknown>;
+  }
+  return current;
+}
+
+function pickToken(payload: unknown): string | undefined {
+  const candidates = [
+    getByPath(payload, ['token']),
+    getByPath(payload, ['accessToken']),
+    getByPath(payload, ['data', 'token']),
+    getByPath(payload, ['data', 'accessToken']),
+    getByPath(payload, ['data', 'jwt']),
+    getByPath(payload, ['result', 'token']),
+  ];
+  return candidates.find((value) => typeof value === 'string' && value.length > 0) as string | undefined;
+}
+
+async function loginAndRefreshToken(): Promise<string> {
+  if (loginPromise) return loginPromise;
+
+  loginPromise = (async () => {
+    const response = await request<LoginResponse>(
+      '/gapi/auth/v1/login',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'text/plain;charset=UTF-8',
+        },
+        body: JSON.stringify({
+          username: API_CONFIG.username,
+          password: API_CONFIG.password,
+        }),
+      },
+      { skipAuth: true, retryOnUnauthorized: false }
+    );
+
+    const token = pickToken(response);
+    if (!token) {
+      throw new Error(`登录成功但未返回 token: ${JSON.stringify(response)}`);
+    }
+    API_CONFIG.token = token;
+    return token;
+  })();
+
+  try {
+    return await loginPromise;
+  } finally {
+    loginPromise = null;
+  }
+}
+
+function normalizeImageUrl(rawUrl: unknown): string | null {
+  if (typeof rawUrl !== 'string' || !rawUrl) return null;
+  if (rawUrl.startsWith('http://') || rawUrl.startsWith('https://') || rawUrl.startsWith('data:')) {
+    return rawUrl;
+  }
+  if (rawUrl.startsWith('/')) {
+    return `${API_CONFIG.baseUrl}${rawUrl}`;
+  }
+  return `${API_CONFIG.baseUrl}/${rawUrl}`;
+}
+
+function extractRealtimeList(payload: unknown): RealtimePhotoItem[] {
+  const candidates = [
+    getByPath(payload, ['data', 'list']),
+    getByPath(payload, ['data', 'items']),
+    getByPath(payload, ['data', 'records']),
+    getByPath(payload, ['list']),
+    getByPath(payload, ['items']),
+    getByPath(payload, ['records']),
+  ];
+  for (const candidate of candidates) {
+    if (Array.isArray(candidate)) {
+      return candidate as RealtimePhotoItem[];
+    }
+  }
+  return [];
+}
+
+function pickImageUrl(item: RealtimePhotoItem): string | null {
+  const candidates = [
+    item.imageUrl,
+    item.photoUrl,
+    item.url,
+    item.path,
+    item.fileUrl,
+    item.coverUrl,
+    item.thumbnailUrl,
+    getByPath(item, ['photo', 'url']),
+    getByPath(item, ['image', 'url']),
+  ];
+
+  for (const candidate of candidates) {
+    const normalized = normalizeImageUrl(candidate);
+    if (normalized) return normalized;
+  }
+  return null;
+}
+
+export async function getRealtimePhotoList(pageSize = 20): Promise<RealtimePhotoItem[]> {
+  const response = await request<RealtimePhotoListResponse>(
+    `/gapi/agent/v1/photo/realtime/list?pageSize=${pageSize}`,
+    { method: 'GET' }
+  );
+  return extractRealtimeList(response);
+}
+
+export async function getSpeakerRealtimeImages(agentIds: string[]): Promise<Record<string, string>> {
+  const list = await getRealtimePhotoList(20);
+  const result: Record<string, string> = {};
+  const idSet = new Set(agentIds.filter(Boolean));
+  if (!idSet.size) return result;
+
+  for (const item of list) {
+    const agentId = item.agentId;
+    if (typeof agentId !== 'string' || !idSet.has(agentId)) continue;
+    const imageUrl = pickImageUrl(item);
+    if (!imageUrl) continue;
+    result[agentId] = imageUrl;
+  }
+
+  return result;
 }
 
 /**

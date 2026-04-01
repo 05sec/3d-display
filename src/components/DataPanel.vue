@@ -629,7 +629,7 @@ function updateContentStorageChart() {
     },
     series: [{
       type: 'pie',
-      radius: ['55%', '75%'],
+      radius: ['40%', '60%'],
       label: { 
         formatter: '{b}\n{c}',
         color: '#00ffff',
@@ -823,14 +823,14 @@ function startDataUpdate() {
 
 <template>
   <div class="data-panel" :class="position">
-    <div v-if="charts.includes('temp-humidity')" :class="['panel-section', position === 'left' ? 'left-panel' : 'right-panel']">
+    <!-- <div v-if="charts.includes('temp-humidity')" :class="['panel-section', position === 'left' ? 'left-panel' : 'right-panel']">
       <div class="corner-decor corner-tl"></div>
       <div class="corner-decor corner-tr"></div>
       <div class="corner-decor corner-bl"></div>
       <div class="corner-decor corner-br"></div>
       <div class="section-title">环境监测</div>
       <div class="chart-container" :id="`temp-humidity-${position}`"></div>
-    </div>
+    </div> -->
     
     <div v-if="charts.includes('air-quality')" :class="['panel-section', position === 'left' ? 'left-panel' : 'right-panel']">
       <div class="corner-decor corner-tl"></div>

@@ -45,3 +45,23 @@ export interface GetAgentPhotoCountParams {
 export interface GetAgentPhotoCountResponse {
   count: number;
 }
+
+export interface LoginRequest {
+  username: string;
+  password: string;
+}
+
+export interface LoginResponse {
+  token?: string;
+  accessToken?: string;
+}
+
+export interface RealtimePhotoItem {
+  [key: string]: unknown;
+}
+
+export interface RealtimePhotoListResponse {
+  list?: RealtimePhotoItem[];
+  items?: RealtimePhotoItem[];
+  records?: RealtimePhotoItem[];
+}
