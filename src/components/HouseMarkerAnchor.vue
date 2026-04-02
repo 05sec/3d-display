@@ -101,7 +101,9 @@ function updateProjection() {
   const height = screen.sizes.height || 1;
   const camera = screen.camera.instance;
   const root = screen.rootGroup;
-  worldScratch.set(props.localX, props.localY, props.localZ);
+  // 这里按业务口径：localX/localY/localZ 分别对应 three.js 的 x/z/y（历史原因）。
+  // 修正：让外部调 localY 时，真实在“Y轴（垂直）”方向变化。
+  worldScratch.set(props.localX, props.localZ, props.localY);
   root.localToWorld(worldScratch);
   const ndc = worldScratch.clone().project(camera);
   screenVisible.value = ndc.z >= -1 && ndc.z <= 1;
