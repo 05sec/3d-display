@@ -118,9 +118,9 @@ onBeforeUnmount(() => {
       <HouseYuyinDevice
         device-id="marker-speaker-tmall"
         name="天猫精灵CC8Pro"
-        :local-x="2.2"
-        :local-y="1"
-        :local-z="-5.4"
+        :local-x="0"
+        :local-y="0.8"
+        :local-z="0"
         :active="activeMarkerId === 'marker-speaker-tmall'"
         @toggle="handleToggleMarker"
       >
