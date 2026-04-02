@@ -1,20 +1,16 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, provide, ref, shallowRef } from 'vue';
-import { getSpeakerRealtimeImages } from '../api';
+import { onBeforeUnmount, onMounted, provide, ref, shallowRef, useSlots } from 'vue';
 import { HouseAssets, HouseScreen } from './house';
-import {
-  HOUSE_SPEAKER_AGENT_IDS,
-  SPEAKER_AGENT_TMALL,
-  SPEAKER_AGENT_XIAOAI,
-} from './houseMarkerConstants';
 import HouseMarkerAnchorDevice from './HouseMarkerAnchorDevice.vue';
-import HouseMarkerAnchorSpeaker from './HouseMarkerAnchorSpeaker.vue';
+import HouseYuyinDevice from './HouseYuyinDevice.vue';
 import { HOUSE_SCREEN_KEY } from './houseScreenInjection';
 
 const emit = defineEmits<{
   (e: 'panel-visibility-change', visible: boolean): void;
   (e: 'rotation-paused-change', paused: boolean): void;
 }>();
+
+const slots = useSlots();
 
 const canvasRef = ref<HTMLCanvasElement | null>(null);
 const activeCanvasScreen = shallowRef<HouseScreen | null>(null);
@@ -23,8 +19,6 @@ provide(HOUSE_SCREEN_KEY, activeCanvasScreen);
 const assets = shallowRef<HouseAssets | null>(null);
 const activeMarkerId = ref<string | null>(null);
 const manualPauseRotation = true;
-
-const speakerImages = ref<Record<string, string>>({});
 
 const handleFullscreenChange = () => {
   activeCanvasScreen.value?.setFullscreenMode?.(!!document.fullscreenElement);
@@ -53,12 +47,6 @@ onMounted(() => {
   assets.value = new HouseAssets();
   assets.value.instance.on('onLoad', async () => {
     if (!canvas || !assets.value) return;
-
-    try {
-      speakerImages.value = await getSpeakerRealtimeImages([...HOUSE_SPEAKER_AGENT_IDS]);
-    } catch (error) {
-      console.warn('获取音箱实时图像失败:', error);
-    }
 
     activeCanvasScreen.value = new HouseScreen(canvas, assets.value, {});
     const screen = activeCanvasScreen.value;
@@ -111,40 +99,38 @@ onBeforeUnmount(() => {
           <slot name="speaker-card" :marker="marker" />
         </template>
       </HouseMarkerAnchorDevice>
-      <HouseMarkerAnchorSpeaker
-        marker-id="marker-speaker-xiaoai"
+      <HouseYuyinDevice
+        device-id="marker-speaker-xiaoai"
         name="小爱触屏音箱8"
         :local-x="1"
         :local-y="1"
         :local-z="-5.2"
-        :image-url="speakerImages[SPEAKER_AGENT_XIAOAI]"
         :active="activeMarkerId === 'marker-speaker-xiaoai'"
         @toggle="handleToggleMarker"
       >
-        <template #card="{ marker }">
+        <template v-if="slots.card" #card="{ marker }">
           <slot name="card" :marker="marker" />
         </template>
-        <template #speaker-card="{ marker }">
+        <template v-if="slots['speaker-card']" #speaker-card="{ marker }">
           <slot name="speaker-card" :marker="marker" />
         </template>
-      </HouseMarkerAnchorSpeaker>
-      <HouseMarkerAnchorSpeaker
-        marker-id="marker-speaker-tmall"
+      </HouseYuyinDevice>
+      <HouseYuyinDevice
+        device-id="marker-speaker-tmall"
         name="天猫精灵CC8Pro"
         :local-x="2.2"
         :local-y="1"
         :local-z="-5.4"
-        :image-url="speakerImages[SPEAKER_AGENT_TMALL]"
         :active="activeMarkerId === 'marker-speaker-tmall'"
         @toggle="handleToggleMarker"
       >
-        <template #card="{ marker }">
+        <template v-if="slots.card" #card="{ marker }">
           <slot name="card" :marker="marker" />
         </template>
-        <template #speaker-card="{ marker }">
+        <template v-if="slots['speaker-card']" #speaker-card="{ marker }">
           <slot name="speaker-card" :marker="marker" />
         </template>
-      </HouseMarkerAnchorSpeaker>
+      </HouseYuyinDevice>
       <HouseMarkerAnchorDevice
         marker-id="marker-router-4a"
         name="小米路由器4A千兆版"

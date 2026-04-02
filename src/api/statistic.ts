@@ -1,4 +1,4 @@
-import { API_CONFIG } from './config';
+import { API_CONFIG, YUYIN_BASE_URL } from './config';
 import type {
   GetStatisticForScreenParams,
   GetStatisticForScreenResponse,
@@ -12,7 +12,8 @@ import type {
   ApiResponse,
   LoginResponse,
   RealtimePhotoItem,
-  RealtimePhotoListResponse
+  RealtimePhotoListResponse,
+  YuyinMicRecord,
 } from './types';
 
 /**
@@ -174,6 +175,41 @@ export async function getRealtimePhotoList(pageSize = 20): Promise<RealtimePhoto
   return extractRealtimeList(response);
 }
 
+/**
+ * 驭音：历史录音列表（HTTP GET，与驭音前端 `HistoryAudioList` 一致）
+ */
+export async function getHistoryAudioList(
+  agentId: string,
+  pageSize = 30,
+): Promise<YuyinMicRecord[]> {
+  if (!agentId.trim()) return [];
+  const q = new URLSearchParams({ agentId, pageSize: String(pageSize) });
+  const response = await request<unknown>(
+    `/gapi/agent/v1/audio/history/list?${q.toString()}`,
+    { method: 'GET' },
+  );
+  const raw = unwrapResponseData(response);
+  if (Array.isArray(raw)) {
+    return raw as YuyinMicRecord[];
+  }
+  const obj = raw as Record<string, unknown> | null | undefined;
+  if (obj && Array.isArray(obj.list)) {
+    return obj.list as YuyinMicRecord[];
+  }
+  const nested = getByPath(obj, ['data', 'list']);
+  return Array.isArray(nested) ? (nested as YuyinMicRecord[]) : [];
+}
+
+/** 将录音 path 拼成可请求的驭音音频 URL（需带 Bearer 时用 fetch+blob 播放） */
+export function buildYuyinAudioRecordUrl(path: string): string {
+  const p = path.trim();
+  if (!p) return '';
+  if (/^https?:\/\//i.test(p)) return p;
+  const base = YUYIN_BASE_URL.replace(/\/+$/, '');
+  const seg = p.replace(/^\/+/, '');
+  return `${base}/api/agent/audio/record/${seg}`;
+}
+
 export async function getSpeakerRealtimeImages(agentIds: string[]): Promise<Record<string, string>> {
   const list = await getRealtimePhotoList(20);
   const result: Record<string, string> = {};
@@ -189,6 +225,56 @@ export async function getSpeakerRealtimeImages(agentIds: string[]): Promise<Reco
   }
 
   return result;
+}
+
+/**
+ * 驭音：获取“最新图像”
+ * 与驭音驾驶舱右侧逻辑一致：对每个 agent 拉 `photo/list`，取最新一条（pageSize=1 / 按 createdAt 再兜底）。
+ */
+export async function getLatestPhotoImages(
+  agentIds: string[],
+  pageSize = 1,
+): Promise<Record<string, string>> {
+  const idSet = new Set(agentIds.filter(Boolean));
+  const result: Record<string, string> = {};
+  if (!idSet.size) return result;
+
+  // 这里 agent 数量很少（音箱 2 个），直接顺序请求更稳避免并发压测
+  for (const agentId of idSet) {
+    const q = new URLSearchParams({
+      agentId,
+      pageIndex: '0',
+      pageSize: String(pageSize),
+    });
+    const response = await request<RealtimePhotoListResponse>(
+      `/gapi/agent/v1/photo/list?${q.toString()}`,
+      { method: 'GET' },
+    );
+    const list = extractRealtimeList(response);
+    if (!list.length) continue;
+
+    const latest = [...list].sort((a, b) => {
+      const ta = photoTimestamp(a);
+      const tb = photoTimestamp(b);
+      return tb - ta;
+    })[0];
+    if (!latest) continue;
+
+    const imageUrl = pickImageUrl(latest);
+    if (!imageUrl) continue;
+    result[agentId] = imageUrl;
+  }
+  return result;
+}
+
+function photoTimestamp(p: RealtimePhotoItem): number {
+  const value = (p as any)?.createdAt ?? (p as any)?.updatedAt;
+  if (value instanceof Date) return value.getTime();
+  if (typeof value === 'string' || typeof value === 'number') {
+    const t = new Date(value).getTime();
+    if (Number.isFinite(t)) return t;
+  }
+  return 0;
 }
 
 /**

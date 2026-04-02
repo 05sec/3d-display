@@ -65,3 +65,13 @@ export interface RealtimePhotoListResponse {
   items?: RealtimePhotoItem[];
   records?: RealtimePhotoItem[];
 }
+
+/** 驭音（语印）历史录音条目，与 `/gapi/agent/v1/audio/history/list` 对齐 */
+export interface YuyinMicRecord {
+  id?: string;
+  agentId?: string;
+  path?: string;
+  startAt?: string;
+  endAt?: string;
+  textPath?: string;
+}

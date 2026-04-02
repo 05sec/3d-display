@@ -161,7 +161,7 @@ function onClick() {
         class="absolute left-0 top-0 h-1.5 w-1.5 animate-[house-pulse-inner_1.2s_ease-in-out_infinite_alternate] rounded-full bg-[rgba(0,255,255,0.95)] shadow-[0_0_10px_rgba(0,255,255,0.6),0_0_20px_rgba(0,255,255,0.35)] -translate-x-1/2 -translate-y-1/2"
       />
       <div
-        class="pointer-events-none absolute left-0 top-[-6px] -translate-x-1/2 -translate-y-full max-w-60 min-w-[90px] truncate border border-[rgba(0,255,255,0.45)] rounded bg-[rgba(0,20,30,0.75)] px-2 py-1 text-xs text-[#9dfdff] leading-snug shadow-[0_0_10px_rgba(0,255,255,0.22)] whitespace-nowrap"
+        class="pointer-events-none absolute left-0 top-[-6px] z-[40] -translate-x-1/2 -translate-y-full max-w-60 min-w-[90px] truncate border border-[rgba(0,255,255,0.45)] rounded bg-[rgba(0,20,30,0.75)] px-2 py-1 text-xs text-[#9dfdff] leading-snug shadow-[0_0_10px_rgba(0,255,255,0.22)] whitespace-nowrap"
       >
         {{ markerFrame.name }}
       </div>

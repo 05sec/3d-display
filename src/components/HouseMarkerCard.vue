@@ -18,7 +18,7 @@ const props = defineProps<{
 
 <template>
   <div
-    class="pointer-events-none absolute left-0 top-0 h-0 w-0"
+    class="pointer-events-none absolute left-0 top-0 z-50 h-0 w-0"
   >
     <div
       class="absolute left-0 top-0 w-[110px] -translate-y-1/2 origin-left animate-[house-line-h-grow_0.28s_ease-out_both] border-solid border-1 border-[rgba(0,255,255,0.8)]"
