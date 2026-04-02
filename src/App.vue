@@ -1,22 +1,19 @@
 <script setup lang="ts">
-import {onBeforeUnmount, onMounted, reactive, ref, shallowRef} from "vue"
+import {onBeforeUnmount, onMounted, reactive, ref} from "vue"
 import autofit from "autofit.js";
 import gsap from "gsap";
-import {HouseAssets, HouseScreen} from "./model/house.js";
 import DataPanel from "./components/DataPanel.vue";
 import mHeader from "./components/mHeader/index.vue";
 import mMenu from "./components/mMenu/index.vue";
-import emitter from "./utils/emitter.js";
+import HouseCanvas from "./components/HouseCanvas.vue";
 import { getStatisticForScreen } from "./api";
 
-const activeCanvasScreen = shallowRef<HouseScreen | null>(null);
-const assets = shallowRef<HouseAssets | null>(null)
 const state = reactive({
   activeIndex: "1",
   progress: 0,
   showDataPanels: true, // 控制侧边数据面板显示
   /** 与 HouseScreen._rotationPaused 同步：true 表示当前未旋转，按钮显示「播放动画」 */
-  rotationPaused: false,
+  rotationPaused: true,
   statistics: {
     agentCount: 0,
     onlineAgentCount: 0,
@@ -31,14 +28,6 @@ const state = reactive({
     photoCount: number;
   }
 })
-
-const pageElement = ref<HTMLElement | null>(null);
-
-const handleFullscreenChange = () => {
-  const el = pageElement.value;
-  const isFullscreen = !!el && document.fullscreenElement === el;
-  activeCanvasScreen.value?.setFullscreenMode?.(isFullscreen);
-};
 
 // 时间数据
 const currentTime = ref('')
@@ -66,10 +55,11 @@ const onHouseRotationPaused = (paused: boolean) => {
   state.rotationPaused = paused;
 };
 
-onMounted(async () => {
-    pageElement.value = document.getElementById('large-screen');
-    document.addEventListener('fullscreenchange', handleFullscreenChange);
+const onPanelVisibilityChange = (visible: boolean) => {
+  state.showDataPanels = visible;
+};
 
+onMounted(async () => {
     // 自动适配
     autofit.init({
       dh: 1080,
@@ -81,8 +71,7 @@ onMounted(async () => {
     // 初始化时间
     updateTime()
     timeInterval = setInterval(updateTime, 1000)
-    
-    initScene()
+
     await hideLoading()
 
     // 获取统计信息
@@ -100,16 +89,6 @@ onMounted(async () => {
       console.error('获取统计数据失败:', error);
     }
     
-    // 监听数据面板显示/隐藏事件
-    emitter.$on('hideDataPanels', () => {
-      state.showDataPanels = false;
-    });
-    
-    emitter.$on('showDataPanels', () => {
-      state.showDataPanels = true;
-    });
-
-    emitter.$on('houseRotationPaused', onHouseRotationPaused);
 })
 
 async function hideLoading() {
@@ -136,92 +115,11 @@ async function hideLoading() {
   })
 }
 
-function loadScreen(assets: HouseAssets) {
-  const canvas = document.querySelector('#canvas-screen') as HTMLCanvasElement;
-  if (!canvas) {
-    console.error('Canvas element not found: #canvas-screen');
-    return;
-  }
-  activeCanvasScreen.value = new HouseScreen(canvas, assets, {}, {});
-  state.rotationPaused = activeCanvasScreen.value.isRotationPaused();
-}
-
-async function play() {
-  activeCanvasScreen.value?.time.resume();
-  activeCanvasScreen.value?.animateTl.timeScale(1);
-  activeCanvasScreen.value?.animateTl.play();
-}
-
-// 初始化加载资源
-function initAssets(onLoadCallback?: () => void) {
-  const canvas = document.querySelector('#canvas-screen') as HTMLCanvasElement;
-  if (!canvas) {
-    console.error('Canvas element not found in initAssets: #canvas-screen');
-    return;
-  }
-
-  assets.value = new HouseAssets();
-  // 资源加载进度
-  let params = {
-    progress: 0,
-  }
-  assets.value.instance.on("onProgress", (_path: string, itemsLoaded: number, itemsTotal: number) => {
-    let p = Math.floor((itemsLoaded / itemsTotal) * 100)
-    gsap.to(params, {
-      progress: p,
-      onUpdate: () => {
-        state.progress = Math.floor(params.progress)
-      },
-    })
-  })
-  // 资源加载完成
-  assets.value.instance.on("onLoad", () => {
-    onLoadCallback && onLoadCallback()
-  })
-}
-
-
-function releaseThreeJsResources() {
-  if (activeCanvasScreen.value) {
-    if (activeCanvasScreen.value.animateTl) {
-      activeCanvasScreen.value.animateTl.kill();
-    }
-    activeCanvasScreen.value.destroy();
-    activeCanvasScreen.value = null;
-  }
-
-  if (assets.value) {
-    assets.value.instance.destroy();
-    assets.value = null;
-  }
-}
-
-function initScene() {
-  // 初始化资源
-  initAssets(async () => {
-    // 加载场景
-    if (assets.value) {
-      loadScreen(assets.value)
-    }
-    await play()
-  })
-}
-
 onBeforeUnmount(()=>{
-    releaseThreeJsResources()
-
-    document.removeEventListener('fullscreenchange', handleFullscreenChange);
-    activeCanvasScreen.value?.setFullscreenMode?.(false);
-
     // 清理时间定时器
     if (timeInterval) {
       clearInterval(timeInterval)
     }
-    
-    // 清理事件监听
-    emitter.$off('hideDataPanels');
-    emitter.$off('showDataPanels');
-    emitter.$off('houseRotationPaused', onHouseRotationPaused);
 })
 </script>
 
@@ -253,7 +151,10 @@ onBeforeUnmount(()=>{
     
     <!-- 右侧数据面板（空气质量/在线状态/24小时能耗）临时移除 -->
     
-    <canvas id="canvas-screen"></canvas>
+    <HouseCanvas
+      @panel-visibility-change="onPanelVisibilityChange"
+      @rotation-paused-change="onHouseRotationPaused"
+    />
 
 <!--    加载动画-->
     <div class="loading">
@@ -302,12 +203,6 @@ html, body {
     height: 100%;
     margin: 0;
     padding: 0;
-  }
-  #canvas-screen {
-    position: absolute;
-    z-index: 1;
-    width: 100%;
-    height: 100%
   }
   .loading {
     position: absolute;

@@ -44,22 +44,16 @@ export class Mini3d {
   constructor(canvas: HTMLCanvasElement)
   canvas: HTMLCanvasElement
   scene: Scene
+  sizes: { width: number; height: number }
   camera: CameraController
   renderer: { instance: WebGLRenderer }
-  time: { resume(): void; off(event: string, cb?: Function): void }
+  time: {
+    resume(): void
+    on(event: 'tick', cb: (delta: number, elapsedTime: number) => void): void
+    off(event: string, cb?: Function): void
+  }
   update(): void
   destroy(): void
-}
-
-export type Label3dInstance = {
-  element: HTMLElement
-  setParent(group: Group): void
-}
-
-export class Label3d {
-  constructor(screen: Mini3d)
-  create(html: string, className?: string, useHtml?: boolean): Label3dInstance
-  setLabelStyle(label: Label3dInstance, scale: number, axis: 'x' | 'y' | 'z', rotation: number, align?: string): void
 }
 
 export class HouseAssets {
@@ -78,20 +72,16 @@ export type PointLightParams = {
 }
 
 export class HouseScreen extends Mini3d {
-  constructor(canvas: HTMLCanvasElement, assets: HouseAssets, config: unknown, data: unknown)
+  constructor(canvas: HTMLCanvasElement, assets: HouseAssets, config?: unknown)
 
   // state
-  clicked: boolean
   _camHomePos: Vector3
   _camHomeTarget: Vector3
   _zoomed: boolean
 
   // externals
-  interactionManager: unknown
   assets: HouseAssets
-  data: unknown
-  labelGroup: Group
-  label3d: Label3d
+  rootGroup: Group
   animateTl?: GSAPTimeline
   houseMesh: Mesh | null
   houseRotationSpeed: number
@@ -104,14 +94,13 @@ export class HouseScreen extends Mini3d {
   createHouse(): Mesh | null
   createGround(): Mesh
   createCeiling(): Mesh
-  createInfoLabel(item: { position: Vector3; imageUrl: string; cameraName?: string; online?: boolean }): Label3dInstance | null
-  addMarkerAtPoint(point: Vector3, imageUrl: string, options?: { cameraName?: string; online?: boolean }): Label3dInstance | null
   createAnimations(): void
   update(delta?: number): void
   resize(): void
   setFullscreenMode(enabled: boolean): void
   isRotationPaused(): boolean
   toggleRotationPaused(): boolean
+  setRotationPaused(paused: boolean): boolean
   destroy(): void
 }
 
