@@ -29,38 +29,8 @@ const props = defineProps<{
     <div
       class="absolute left-[110px] top-[90px] flex h-[300px] w-[400px] origin-top-left flex-col overflow-hidden border-2 border-[rgba(0,255,255,0.6)] bg-[rgba(0,0,0,0.8)] shadow-[0_0_20px_rgba(0,255,255,0.3)] animate-[house-box-reveal_0.32s_ease-out_0.5s_both]"
     >
-      <div
-        class="flex min-h-0 flex-[0_0_50%] flex-col items-center justify-center gap-1 border-b border-[rgba(0,255,255,0.25)] px-2 py-1.5"
-      >
-        <slot name="header">
-          <span class="text-[13px] font-bold text-[#00ffff] [text-shadow:0_0_8px_rgba(0,255,255,0.5)]">
-            {{ props.marker.name }}
-          </span>
-          <span
-            class="text-[10px] text-[#00ff88]"
-            :class="!props.marker.online ? '!text-[#999]' : ''"
-          >
-            {{ props.marker.online ? '在线' : '离线' }}
-          </span>
-        </slot>
-      </div>
-      <div
-        class="flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden bg-[rgba(0,0,0,0.3)]"
-      >
-        <slot>
-          <img
-            v-if="props.marker.imageUrl"
-            :src="props.marker.imageUrl"
-            alt=""
-            class="block h-auto max-h-full w-auto max-w-full object-contain"
-          />
-          <div
-            v-else
-            class="text-sm tracking-wide text-[rgba(157,253,255,0.9)] [text-shadow:0_0_8px_rgba(0,255,255,0.35)]"
-          >
-            实时图像暂不可用
-          </div>
-        </slot>
+      <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <slot :marker="props.marker" />
       </div>
     </div>
   </div>
