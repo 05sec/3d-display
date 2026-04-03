@@ -2,7 +2,7 @@
 import {onBeforeUnmount, onMounted, reactive, ref} from "vue"
 import autofit from "autofit.js";
 import gsap from "gsap";
-import DataPanel from "./components/DataPanel.vue";
+// import DataPanel from "./components/DataPanel.vue";
 import mHeader from "./components/mHeader/index.vue";
 import mMenu from "./components/mMenu/index.vue";
 import HouseCanvas from "./components/HouseCanvas.vue";
@@ -12,8 +12,9 @@ const state = reactive({
   activeIndex: "1",
   progress: 0,
   showDataPanels: true, // 控制侧边数据面板显示
-  /** 与 HouseScreen._rotationPaused 同步：true 表示当前未旋转，按钮显示「播放动画」 */
-  rotationPaused: true,
+  /** 3D 场景配置：true 表示默认暂停旋转 */
+  rotationPaused: false,
+  rotationSpeed: (Math.PI * 2) / 60,
   statistics: {
     agentCount: 0,
     onlineAgentCount: 0,
@@ -142,16 +143,18 @@ onBeforeUnmount(()=>{
       </mMenu>
     </div>
     <!-- 左侧数据面板：环境监测 + 内容存储量 + 设备规模 -->
-    <DataPanel 
+    <!-- <DataPanel 
       v-if="state.showDataPanels"
       position="left" 
       :charts="['temp-humidity', 'content-storage', 'device-scale']"
       :statistics="state.statistics"
-    />
+    /> -->
     
     <!-- 右侧数据面板（空气质量/在线状态/24小时能耗）临时移除 -->
     
     <HouseCanvas
+      :rotation-paused="state.rotationPaused"
+      :rotation-speed="state.rotationSpeed"
       @panel-visibility-change="onPanelVisibilityChange"
       @rotation-paused-change="onHouseRotationPaused"
     />

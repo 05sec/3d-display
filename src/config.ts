@@ -1,10 +1,6 @@
-import { HouseAssets, HouseScreen } from './model/house.js'
-
 // 屏幕配置映射
 export const screenMap = {
   house: {
-    assets: HouseAssets,
-    screen: HouseScreen,
     data: {
       // 默认数据
       markers: [

@@ -11,7 +11,7 @@ import {
 import type { ShallowRef } from 'vue';
 import { HOUSE_SCREEN_KEY } from './houseScreenInjection';
 import HouseMarkerCard from './HouseMarkerCard.vue';
-import type { HouseScreen } from './house';
+import type { HouseScreenBindings } from './houseScreenInjection';
 
 type MarkerFrame = {
   id: string;
@@ -54,7 +54,7 @@ const emit = defineEmits<{
 }>();
 
 const slots = useSlots();
-const screenRef = inject(HOUSE_SCREEN_KEY) as ShallowRef<HouseScreen | null> | undefined;
+const screenRef = inject(HOUSE_SCREEN_KEY) as ShallowRef<HouseScreenBindings | null> | undefined;
 
 const screenX = ref(0);
 const screenY = ref(0);
