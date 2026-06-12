@@ -19,18 +19,29 @@ import {
   PointsMaterial,
   AdditiveBlending,
   Fog,
-} from 'three';
-import { onBeforeUnmount, onMounted, provide, ref, shallowRef, useSlots, watch } from 'vue';
-import { Mini3d, Grid, Particles } from '@/mini3d';
-import { Resource } from '@/mini3d/utils/Resource';
-import gsap from 'gsap';
-import { RadialGradientShader } from '@/mini3d/shader/RadialGradientShader';
-import type { HouseScreenBindings } from './houseScreenInjection';
-import HouseMarkerAnchorDevice from './HouseMarkerAnchorDevice.vue';
-import HouseYuyinDevice from './HouseYuyinDevice.vue';
-import HouseHaCameraDevice from './HouseHaCameraDevice.vue';
-import { SPEAKER_AGENT_TMALL, SPEAKER_AGENT_XIAOAI } from './houseMarkerConstants';
-import { HOUSE_SCREEN_KEY } from './houseScreenInjection';
+} from "three";
+import {
+  onBeforeUnmount,
+  onMounted,
+  provide,
+  ref,
+  shallowRef,
+  useSlots,
+  watch,
+} from "vue";
+import { Mini3d, Grid, Particles } from "@/mini3d";
+import { Resource } from "@/mini3d/utils/Resource";
+import gsap from "gsap";
+import { RadialGradientShader } from "@/mini3d/shader/RadialGradientShader";
+import type { HouseScreenBindings } from "./houseScreenInjection";
+import HouseMarkerAnchorDevice from "./HouseMarkerAnchorDevice.vue";
+import HouseYuyinDevice from "./HouseYuyinDevice.vue";
+import HouseHaCameraDevice from "./HouseHaCameraDevice.vue";
+import {
+  SPEAKER_AGENT_TMALL,
+  SPEAKER_AGENT_XIAOAI,
+} from "./houseMarkerConstants";
+import { HOUSE_SCREEN_KEY } from "./houseScreenInjection";
 
 type HouseSceneConfig = {
   rotationPaused?: boolean;
@@ -55,7 +66,11 @@ class HouseScreen extends Mini3d implements HouseScreenBindings {
   ground: Mesh | undefined;
   ceiling: Mesh | undefined;
 
-  constructor(canvas: HTMLCanvasElement, assets: Resource, config: HouseSceneConfig = {}) {
+  constructor(
+    canvas: HTMLCanvasElement,
+    assets: Resource,
+    config: HouseSceneConfig = {},
+  ) {
     super(canvas);
     this.scene.background = new Color(0x1a2332);
 
@@ -67,7 +82,9 @@ class HouseScreen extends Mini3d implements HouseScreenBindings {
     this.camera.instance.far = 100000;
     this.camera.instance.updateProjectionMatrix();
     this._camHomePos = this.camera.instance.position.clone();
-    this._camHomeTarget = this.camera.controls ? this.camera.controls.target.clone() : new Vector3(0, 0, 0);
+    this._camHomeTarget = this.camera.controls
+      ? this.camera.controls.target.clone()
+      : new Vector3(0, 0, 0);
     this._zoomed = false;
     this._rotationPaused = config.rotationPaused ?? false;
 
@@ -117,7 +134,7 @@ class HouseScreen extends Mini3d implements HouseScreenBindings {
     this.scene.add(directionalLight);
 
     this.createPointLight({
-      color: '#ffffff',
+      color: "#ffffff",
       intensity: 200,
       distance: 50,
       x: 0,
@@ -126,7 +143,7 @@ class HouseScreen extends Mini3d implements HouseScreenBindings {
     });
 
     this.createPointLight({
-      color: '#f0f8ff',
+      color: "#f0f8ff",
       intensity: 100,
       distance: 80,
       x: -10,
@@ -135,7 +152,7 @@ class HouseScreen extends Mini3d implements HouseScreenBindings {
     });
 
     this.createPointLight({
-      color: '#f0f8ff',
+      color: "#f0f8ff",
       intensity: 100,
       distance: 80,
       x: 10,
@@ -163,16 +180,16 @@ class HouseScreen extends Mini3d implements HouseScreenBindings {
   }
 
   createHouse() {
-    const resource = this.assets?.getResource('house');
+    const resource = this.assets?.getResource("house");
     if (!resource) {
-      console.error('Failed to get resource: house');
+      console.error("Failed to get resource: house");
       return;
     }
 
     const mesh = resource.scene.clone();
-    mesh.userData.type = 'house';
+    mesh.userData.type = "house";
 
-    mesh.scale.set(1, 1, 1);
+    mesh.scale.set(0.15, 0.15, 0.15);
     mesh.position.set(0, 0, 0);
 
     mesh.traverse((child: any) => {
@@ -231,7 +248,15 @@ class HouseScreen extends Mini3d implements HouseScreenBindings {
   }
 
   createCeiling() {
-    const ceilingGeometry = new SphereGeometry(50000, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2);
+    const ceilingGeometry = new SphereGeometry(
+      50000,
+      64,
+      32,
+      0,
+      Math.PI * 2,
+      0,
+      Math.PI / 2,
+    );
     const ceilingMaterial = new MeshStandardMaterial({
       color: 0x2a3a52,
       transparent: true,
@@ -262,7 +287,7 @@ class HouseScreen extends Mini3d implements HouseScreenBindings {
       x: -8,
       y: 10,
       z: 20,
-      ease: 'circ.out',
+      ease: "circ.out",
     });
   }
 
@@ -294,7 +319,7 @@ class HouseScreen extends Mini3d implements HouseScreenBindings {
         num: 20,
         range: 40,
         speed: 0.05,
-        dir: 'up',
+        dir: "up",
         material: new PointsMaterial({
           map: Particles.createTexture(),
           size: 1.5,
@@ -311,7 +336,7 @@ class HouseScreen extends Mini3d implements HouseScreenBindings {
     );
 
     this.particleGroup = new Group();
-    this.particleGroup.name = 'ParticleGroup';
+    this.particleGroup.name = "ParticleGroup";
     this.rootGroup.add(this.particleGroup);
     this.particleGroup.rotation.x = -Math.PI / 2;
     this.particleGroup.position.y = 0;
@@ -384,8 +409,8 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
-  (e: 'panel-visibility-change', visible: boolean): void;
-  (e: 'rotation-paused-change', paused: boolean): void;
+  (e: "panel-visibility-change", visible: boolean): void;
+  (e: "rotation-paused-change", paused: boolean): void;
 }>();
 
 const slots = useSlots();
@@ -397,10 +422,10 @@ provide(HOUSE_SCREEN_KEY, activeCanvasScreen);
 const assets = shallowRef<Resource | null>(null);
 const activeMarkerId = ref<string | null>(null);
 const carouselMarkerIds = [
-  'marker-speaker-xiaoai',
-  'marker-speaker-tmall',
-  'marker-camera-c500',
-  'marker-camera-2k-2d07',
+  "marker-speaker-xiaoai",
+  "marker-speaker-tmall",
+  "marker-camera-c500",
+  "marker-camera-2k-2d07",
 ];
 let carouselTimer: number | null = null;
 
@@ -412,8 +437,8 @@ function syncSceneState() {
   const hasActiveMarker = !!activeMarkerId.value;
   const paused = props.rotationPaused;
   activeCanvasScreen.value?.setRotationPaused(paused);
-  emit('panel-visibility-change', !hasActiveMarker);
-  emit('rotation-paused-change', paused);
+  emit("panel-visibility-change", !hasActiveMarker);
+  emit("rotation-paused-change", paused);
 }
 
 function clearCarouselTimer() {
@@ -424,7 +449,9 @@ function clearCarouselTimer() {
 }
 
 function pickNextCarouselMarker() {
-  const candidates = carouselMarkerIds.filter((id) => id !== activeMarkerId.value);
+  const candidates = carouselMarkerIds.filter(
+    (id) => id !== activeMarkerId.value,
+  );
   const pool = candidates.length ? candidates : carouselMarkerIds;
   return pool[Math.floor(Math.random() * pool.length)] ?? null;
 }
@@ -471,7 +498,7 @@ function handleToggleMarker(markerId: string) {
 onMounted(() => {
   const canvas = canvasRef.value;
   if (!canvas) {
-    console.error('Canvas element not found in HouseCanvas.');
+    console.error("Canvas element not found in HouseCanvas.");
     return;
   }
 
@@ -479,13 +506,13 @@ onMounted(() => {
   const baseUrl = import.meta.env.BASE_URL;
   assetResource.loadAll([
     {
-      type: 'DRACO',
-      name: 'house',
-      path: baseUrl + 'house.glb',
+      type: "DRACO",
+      name: "house",
+      path: baseUrl + "house.glb",
     },
   ]);
   assets.value = assetResource;
-  assets.value.on('onLoad', async () => {
+  assets.value.on("onLoad", async () => {
     if (!canvas || !assets.value) return;
 
     activeCanvasScreen.value = new HouseScreen(canvas, assets.value, {
@@ -502,7 +529,7 @@ onMounted(() => {
     startMarkerCarousel();
   });
 
-  document.addEventListener('fullscreenchange', handleFullscreenChange);
+  document.addEventListener("fullscreenchange", handleFullscreenChange);
 });
 
 watch(
@@ -534,7 +561,7 @@ watch(
 
 onBeforeUnmount(() => {
   clearCarouselTimer();
-  document.removeEventListener('fullscreenchange', handleFullscreenChange);
+  document.removeEventListener("fullscreenchange", handleFullscreenChange);
   activeCanvasScreen.value?.setFullscreenMode?.(false);
   if (activeCanvasScreen.value?.animateTl) {
     activeCanvasScreen.value.animateTl.kill();
@@ -557,10 +584,10 @@ onBeforeUnmount(() => {
     <div class="pointer-events-none absolute inset-0 z-30">
       <HouseMarkerAnchorDevice
         marker-id="marker-door-lock"
-        name="米家智能门锁pro"
-        :local-x="-10.2"
-        :local-y="-6.8"
-        :local-z="2"
+        name="电脑"
+        :local-x="0.8"
+        :local-y="0"
+        :local-z="3.5"
         :active="activeMarkerId === 'marker-door-lock'"
         @toggle="handleToggleMarker"
       >
@@ -574,10 +601,10 @@ onBeforeUnmount(() => {
       <HouseYuyinDevice
         device-id="marker-speaker-xiaoai"
         :agent-id="SPEAKER_AGENT_XIAOAI"
-        name="小爱触屏音箱8"
-        :local-x="1"
-        :local-y="-5.2"
-        :local-z="1"
+        name="智能门锁"
+        :local-x="0.8"
+        :local-y="-2.5"
+        :local-z="3.5"
         :active="activeMarkerId === 'marker-speaker-xiaoai'"
         @toggle="handleToggleMarker"
       >
@@ -588,13 +615,14 @@ onBeforeUnmount(() => {
           <slot name="speaker-card" :marker="marker" />
         </template>
       </HouseYuyinDevice>
+
       <HouseYuyinDevice
         device-id="marker-speaker-tmall"
         :agent-id="SPEAKER_AGENT_TMALL"
-        name="天猫精灵CC8Pro"
-        :local-x="0"
-        :local-y="0"
-        :local-z="0.8"
+        name="智能路由器"
+        :local-x="0.8"
+        :local-y="1.8"
+        :local-z="3.5"
         :active="activeMarkerId === 'marker-speaker-tmall'"
         @toggle="handleToggleMarker"
       >
@@ -605,12 +633,13 @@ onBeforeUnmount(() => {
           <slot name="speaker-card" :marker="marker" />
         </template>
       </HouseYuyinDevice>
+
       <HouseMarkerAnchorDevice
         marker-id="marker-router-4a"
-        name="小米路由器4A千兆版"
-        :local-x="3.6"
-        :local-y="6.8"
-        :local-z="0.2"
+        name="小米摄像头"
+        :local-x="0.8"
+        :local-y="3.2"
+        :local-z="4.5"
         :active="activeMarkerId === 'marker-router-4a'"
         @toggle="handleToggleMarker"
       >
@@ -621,12 +650,13 @@ onBeforeUnmount(() => {
           <slot name="speaker-card" :marker="marker" />
         </template>
       </HouseMarkerAnchorDevice>
+
       <HouseMarkerAnchorDevice
         marker-id="marker-tv"
-        name="红米智能电视"
-        :local-x="-10.8"
-        :local-y="0.2"
-        :local-z="1.4"
+        name="大华摄像头"
+        :local-x="0.8"
+        :local-y="3.2"
+        :local-z="5.8"
         :active="activeMarkerId === 'marker-tv'"
         @toggle="handleToggleMarker"
       >
@@ -637,6 +667,7 @@ onBeforeUnmount(() => {
           <slot name="speaker-card" :marker="marker" />
         </template>
       </HouseMarkerAnchorDevice>
+      <!-- 
       <HouseMarkerAnchorDevice
         marker-id="marker-presence"
         name="小米人在传感器2S"
@@ -669,6 +700,7 @@ onBeforeUnmount(() => {
           <slot name="speaker-card" :marker="marker" />
         </template>
       </HouseMarkerAnchorDevice>
+     
       <HouseHaCameraDevice
         device-id="marker-camera-c500"
         entity-id="camera.xiaomi_2k_770a"
@@ -736,7 +768,7 @@ onBeforeUnmount(() => {
         <template #speaker-card="{ marker }">
           <slot name="speaker-card" :marker="marker" />
         </template>
-      </HouseMarkerAnchorDevice>
+      </HouseMarkerAnchorDevice> -->
     </div>
   </div>
 </template>
