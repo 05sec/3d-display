@@ -1,19 +1,24 @@
 <script setup lang="ts">
-import {onBeforeUnmount, onMounted, reactive, ref} from "vue"
+import {computed, onBeforeUnmount, onMounted, reactive, ref} from "vue"
 import autofit from "autofit.js";
 import gsap from "gsap";
 // import DataPanel from "./components/DataPanel.vue";
 import mHeader from "./components/mHeader/index.vue";
 import mMenu from "./components/mMenu/index.vue";
+import mMenuItem from "./components/mMenuItem/index.vue";
 import HouseCanvas from "./components/HouseCanvas.vue";
+import CameraStreamTest from "./components/CameraStreamTest.vue";
 import { getStatisticForScreen } from "./api";
+
+const isCameraTestRoute = computed(() => window.location.pathname === '/camera-test');
 
 const state = reactive({
   activeIndex: "1",
   progress: 0,
   showDataPanels: true, // 控制侧边数据面板显示
-  /** 3D 场景配置：true 表示默认暂停旋转 */
-  rotationPaused: false,
+  autoRotation: true,
+  autoCarousel: true,
+  sceneRotationPaused: false,
   rotationSpeed: (Math.PI * 2) / 60,
   statistics: {
     agentCount: 0,
@@ -53,14 +58,26 @@ const updateTime = () => {
 let timeInterval: number | null = null
 
 const onHouseRotationPaused = (paused: boolean) => {
-  state.rotationPaused = paused;
+  state.sceneRotationPaused = paused;
 };
 
 const onPanelVisibilityChange = (visible: boolean) => {
   state.showDataPanels = visible;
 };
 
+const toggleAutoRotation = () => {
+  state.autoRotation = !state.autoRotation;
+};
+
+const toggleAutoCarousel = () => {
+  state.autoCarousel = !state.autoCarousel;
+};
+
 onMounted(async () => {
+  if (isCameraTestRoute.value) {
+    return;
+  }
+
     // 自动适配
     autofit.init({
       dh: 1080,
@@ -125,7 +142,8 @@ onBeforeUnmount(()=>{
 </script>
 
 <template>
-  <div id="large-screen">
+  <CameraStreamTest v-if="isCameraTestRoute" />
+  <div v-else id="large-screen">
     <m-header title="智能物联网作战平台" sub-text="嘉兴技侦" class="m-header">
       <template v-slot:left>
         <div class="m-header-weather"><span>已连接</span></div>
@@ -138,8 +156,22 @@ onBeforeUnmount(()=>{
       </template>
     </m-header>
     <div class="top-menu">
-        <mMenu :default-active="state.activeIndex">
+      <mMenu :default-active="state.activeIndex">
+        <mMenuItem
+          index="auto-rotation"
+          :active="state.autoRotation"
+          @click="toggleAutoRotation"
+        >
+          自动旋转
+        </mMenuItem>
         <div class="top-menu-mid-space"></div>
+        <mMenuItem
+          index="auto-carousel"
+          :active="state.autoCarousel"
+          @click="toggleAutoCarousel"
+        >
+          自动轮播
+        </mMenuItem>
       </mMenu>
     </div>
     <!-- 左侧数据面板：环境监测 + 内容存储量 + 设备规模 -->
@@ -153,8 +185,9 @@ onBeforeUnmount(()=>{
     <!-- 右侧数据面板（空气质量/在线状态/24小时能耗）临时移除 -->
     
     <HouseCanvas
-      :rotation-paused="state.rotationPaused"
+      :rotation-paused="!state.autoRotation"
       :rotation-speed="state.rotationSpeed"
+      :carousel-enabled="state.autoCarousel"
       @panel-visibility-change="onPanelVisibilityChange"
       @rotation-paused-change="onHouseRotationPaused"
     />

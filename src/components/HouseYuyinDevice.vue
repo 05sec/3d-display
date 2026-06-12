@@ -1,27 +1,20 @@
 <script setup lang="ts">
-import { computed, ref, useSlots, watch } from 'vue';
-import { getLatestPhotoImages } from '@/api/statistic';
-import {
-  HOUSE_SPEAKER_AGENT_IDS,
-  SPEAKER_AGENT_TMALL,
-  SPEAKER_AGENT_XIAOAI,
-} from './houseMarkerConstants';
+import { ref, useSlots, watch } from 'vue';
+import { getAgentOnlineStatusFromDetail, getLatestPhotoImages } from '@/api/statistic';
 import HouseMarkerAnchorDevice from './HouseMarkerAnchorDevice.vue';
 import HouseYuyinDevicePanel from './HouseYuyinDevicePanel.vue';
 
 const props = withDefaults(
   defineProps<{
     deviceId: string;
+    agentId: string;
     name: string;
     localX: number;
     localY: number;
     localZ: number;
     active: boolean;
-    online?: boolean;
   }>(),
-  {
-    online: true,
-  },
+  {},
 );
 
 const emit = defineEmits<{
@@ -30,23 +23,16 @@ const emit = defineEmits<{
 
 const slots = useSlots();
 
-// 目前页面里只有两个驭音设备（小爱/天猫），用 deviceId 映射到 agentId。
-// 之后新增驭音设备：只要在这里加映射即可。
-const DEVICE_ID_TO_AGENT_ID: Record<string, string> = {
-  'marker-speaker-xiaoai': SPEAKER_AGENT_XIAOAI,
-  'marker-speaker-tmall': SPEAKER_AGENT_TMALL,
-};
-
 let speakerImagesCache: Record<string, string> | null = null;
 let speakerImagesPromise: Promise<Record<string, string>> | null = null;
+const agentOnlineCache = new Map<string, boolean>();
+const agentOnlinePromiseMap = new Map<string, Promise<boolean>>();
 
-async function ensureSpeakerImages() {
+async function ensureSpeakerImages(agentId: string) {
   if (speakerImagesCache) return speakerImagesCache;
   if (speakerImagesPromise) return speakerImagesPromise;
 
-  speakerImagesPromise = getLatestPhotoImages([
-    ...HOUSE_SPEAKER_AGENT_IDS,
-  ]).then((res) => {
+  speakerImagesPromise = getLatestPhotoImages([agentId]).then((res) => {
     speakerImagesCache = res;
     return res;
   }).catch(() => {
@@ -57,18 +43,39 @@ async function ensureSpeakerImages() {
   return speakerImagesPromise;
 }
 
-const agentId = computed(() => DEVICE_ID_TO_AGENT_ID[props.deviceId] ?? '');
+async function ensureAgentOnline(agentId: string) {
+  if (agentOnlineCache.has(agentId)) return agentOnlineCache.get(agentId) ?? false;
+  const pending = agentOnlinePromiseMap.get(agentId);
+  if (pending) return pending;
+  const p = getAgentOnlineStatusFromDetail(agentId).then((online) => {
+    agentOnlineCache.set(agentId, online);
+    return online;
+  }).catch(() => false).finally(() => {
+    agentOnlinePromiseMap.delete(agentId);
+  });
+  agentOnlinePromiseMap.set(agentId, p);
+  return p;
+}
+
 const imageUrlRef = ref<string | null>(null);
+const onlineRef = ref(false);
 
 watch(
-  agentId,
+  () => props.agentId,
   async (id) => {
-    if (!id) {
+    const currentAgentId = id?.trim();
+    if (!currentAgentId) {
       imageUrlRef.value = null;
+      onlineRef.value = false;
       return;
     }
-    const imgs = await ensureSpeakerImages();
-    imageUrlRef.value = imgs[id] ?? null;
+    const [imgs, online] = await Promise.all([
+      ensureSpeakerImages(currentAgentId),
+      ensureAgentOnline(currentAgentId),
+    ]);
+    const imageUrl = imgs[currentAgentId] ?? null;
+    imageUrlRef.value = imageUrl;
+    onlineRef.value = online;
   },
   { immediate: true },
 );
@@ -82,14 +89,14 @@ watch(
     :local-y="props.localY"
     :local-z="props.localZ"
     :clickable="true"
-    :online="props.online"
+    :online="onlineRef"
     :active="props.active"
     @toggle="emit('toggle', $event)"
   >
     <template #card="{ marker }">
       <slot name="card" :marker="marker">
         <HouseYuyinDevicePanel
-          :agent-id="agentId"
+          :agent-id="props.agentId"
           :display-name="props.name"
           :image-url="imageUrlRef || undefined"
           :online="marker.online"

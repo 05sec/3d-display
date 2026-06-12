@@ -267,6 +267,67 @@ export async function getLatestPhotoImages(
   return result;
 }
 
+function parseOnlineFlag(raw: unknown): boolean | null {
+  if (typeof raw === 'boolean') return raw;
+  if (typeof raw === 'number') return raw === 1;
+  if (typeof raw === 'string') {
+    const val = raw.trim().toLowerCase();
+    if (['1', 'true', 'online', 'connected', 'alive', 'up'].includes(val)) return true;
+    if (['0', 'false', 'offline', 'disconnected', 'dead', 'down'].includes(val)) return false;
+  }
+  return null;
+}
+
+function extractAgentOnlineFromDetail(payload: unknown): boolean {
+  const obj = (payload ?? {}) as Record<string, unknown>;
+  const candidates = [
+    obj.online,
+    obj.isOnline,
+    obj.isAlive,
+    obj.connected,
+    obj.status,
+    obj.state,
+    obj.connectStatus,
+    getByPath(obj, ['agent', 'online']),
+    getByPath(obj, ['agent', 'isOnline']),
+    getByPath(obj, ['data', 'online']),
+    getByPath(obj, ['data', 'isOnline']),
+    getByPath(obj, ['data', 'status']),
+    getByPath(obj, ['data', 'state']),
+  ];
+  for (const candidate of candidates) {
+    const parsed = parseOnlineFlag(candidate);
+    if (parsed !== null) return parsed;
+  }
+  return false;
+}
+
+/**
+ * 获取终端详情在线状态（优先走详情接口，不再用图像数据推断）。
+ * 由于不同环境接口入参与返回字段可能存在差异，这里做 GET/POST 双口径兼容。
+ */
+export async function getAgentOnlineStatusFromDetail(agentId: string): Promise<boolean> {
+  const id = agentId.trim();
+  if (!id) return false;
+
+  const q = new URLSearchParams({ agentId: id });
+  const detailPath = '/gapi/agent/v1/agent/detail';
+
+  try {
+    const getRes = await request<unknown>(`${detailPath}?${q.toString()}`, { method: 'GET' });
+    return extractAgentOnlineFromDetail(unwrapResponseData(getRes));
+  } catch (_) {
+    const postRes = await request<unknown>(
+      detailPath,
+      {
+        method: 'POST',
+        body: JSON.stringify({ agentId: id }),
+      },
+    );
+    return extractAgentOnlineFromDetail(unwrapResponseData(postRes));
+  }
+}
+
 function photoTimestamp(p: RealtimePhotoItem): number {
   const value = (p as any)?.createdAt ?? (p as any)?.updatedAt;
   if (value instanceof Date) return value.getTime();

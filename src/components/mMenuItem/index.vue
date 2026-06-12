@@ -1,7 +1,7 @@
 <template>
   <div
     class="m-menu-item"
-    :class="{ 'is-active': index === activeIndex }"
+    :class="{ 'is-active': isActive }"
     @click="handleClick"
   >
     <slot></slot>
@@ -9,20 +9,24 @@
 </template>
 
 <script setup>
-import { defineComponent, inject } from "vue";
+import { computed, inject } from "vue";
 const props = defineProps({
   index: {
     type: [String, Number],
     required: true,
   },
+  active: {
+    type: Boolean,
+    default: undefined,
+  },
 });
+const emit = defineEmits(["click"]);
 const updateActive = inject("updateActive");
 const activeIndex = inject("activeIndex");
-const isActive = () => {
-  return false; // 这里需要根据实际情况来判断是否活跃
-};
+const isActive = computed(() => props.active ?? props.index === activeIndex?.value);
 
-const handleClick = () => {
-  updateActive(props.index);
+const handleClick = (event) => {
+  updateActive?.(props.index);
+  emit("click", event);
 };
 </script>

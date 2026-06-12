@@ -27,6 +27,17 @@ export const YUYIN_BASE_URL = resolveYuyinBaseUrl();
 /** Home Assistant 根地址（对接 HA API / 前端集成时使用） */
 export const HOME_ASSISTANT_BASE_URL = resolveHomeAssistantBaseUrl();
 
+/** 浏览器内访问 HA 的 API 根地址，默认直接指向 HA。 */
+export const HOME_ASSISTANT_BROWSER_BASE_URL =
+  import.meta.env.VITE_HOME_ASSISTANT_BROWSER_BASE_URL?.trim() || HOME_ASSISTANT_BASE_URL;
+
+/** 浏览器内访问 HA WebSocket 的地址，默认由 HA 根地址推导。 */
+export const HOME_ASSISTANT_BROWSER_WS_URL =
+  import.meta.env.VITE_HOME_ASSISTANT_BROWSER_WS_URL?.trim() || '';
+
+/** Home Assistant 长期访问令牌。内网固定大屏部署时由本地 `.env.local` 注入。 */
+export const HOME_ASSISTANT_TOKEN = import.meta.env.VITE_HOME_ASSISTANT_TOKEN?.trim() ?? '';
+
 /**
  * API 配置（语印平台）
  * 在 `.env.production` / `.env.development` 中设置 `VITE_YUYIN_BASE_URL`。

@@ -112,6 +112,7 @@ function updateProjection() {
 }
 
 let offTick: (() => void) | null = null;
+let lastPointerActivationAt = 0;
 
 function detachTick() {
   offTick?.();
@@ -140,6 +141,13 @@ watch(
 onBeforeUnmount(() => detachTick());
 
 function onClick() {
+  if (Date.now() - lastPointerActivationAt < 300) return;
+  if (!markerFrame.value.clickable) return;
+  emit('toggle', props.markerId);
+}
+
+function onPointerActivate() {
+  lastPointerActivationAt = Date.now();
   if (!markerFrame.value.clickable) return;
   emit('toggle', props.markerId);
 }
@@ -147,71 +155,83 @@ function onClick() {
 
 <template>
   <div
-    class="absolute h-0 w-0"
+    class="absolute h-10 w-10"
+    :data-marker-id="markerFrame.id"
+    :data-marker-name="markerFrame.name"
     :class="[
       !markerFrame.visible ? 'invisible opacity-0' : '',
       markerFrame.clickable ? 'cursor-pointer pointer-events-auto' : 'pointer-events-none',
     ]"
     :style="wrapStyle"
     @click.stop="onClick"
+    @pointerdown.stop.prevent="onPointerActivate"
   >
     <div class="relative h-0 w-0">
       <div
-        class="absolute left-0 top-0 h-3.5 w-3.5 animate-[house-pulse-outer_1.8s_ease-in-out_infinite_alternate] rounded-full border-2 border-[rgba(0,255,255,0.85)] shadow-[0_0_12px_rgba(0,255,255,0.35)] -translate-x-1/2 -translate-y-1/2"
+        :data-marker-click-target="markerFrame.id"
+        class="pointer-events-auto absolute left-1/2 top-1/2 h-3.5 w-3.5 animate-[house-pulse-outer_1.8s_ease-in-out_infinite_alternate] rounded-full border-2 border-[rgba(0,255,255,0.85)] shadow-[0_0_12px_rgba(0,255,255,0.35)] -translate-x-1/2 -translate-y-1/2"
+        @click.stop="onClick"
+        @pointerdown.stop.prevent="onPointerActivate"
       />
       <div
-        class="absolute left-0 top-0 h-1.5 w-1.5 animate-[house-pulse-inner_1.2s_ease-in-out_infinite_alternate] rounded-full bg-[rgba(0,255,255,0.95)] shadow-[0_0_10px_rgba(0,255,255,0.6),0_0_20px_rgba(0,255,255,0.35)] -translate-x-1/2 -translate-y-1/2"
+        class="pointer-events-auto absolute left-1/2 top-1/2 h-1.5 w-1.5 animate-[house-pulse-inner_1.2s_ease-in-out_infinite_alternate] rounded-full bg-[rgba(0,255,255,0.95)] shadow-[0_0_10px_rgba(0,255,255,0.6),0_0_20px_rgba(0,255,255,0.35)] -translate-x-1/2 -translate-y-1/2"
+        @click.stop="onClick"
+        @pointerdown.stop.prevent="onPointerActivate"
       />
       <div
-        class="pointer-events-none absolute left-0 top-[-6px] z-[40] -translate-x-1/2 -translate-y-full max-w-60 min-w-[90px] truncate border border-[rgba(0,255,255,0.45)] rounded bg-[rgba(0,20,30,0.75)] px-2 py-1 text-xs text-[#9dfdff] leading-snug shadow-[0_0_10px_rgba(0,255,255,0.22)] whitespace-nowrap"
+        class="pointer-events-auto absolute left-1/2 top-0 z-[40] -translate-x-1/2 -translate-y-full max-w-60 min-w-[90px] truncate border border-[rgba(0,255,255,0.45)] rounded bg-[rgba(0,20,30,0.75)] px-2 py-1 text-xs text-[#9dfdff] leading-snug shadow-[0_0_10px_rgba(0,255,255,0.22)] whitespace-nowrap"
+        @click.stop="onClick"
+        @pointerdown.stop.prevent="onPointerActivate"
       >
         {{ markerFrame.name }}
       </div>
-      <HouseMarkerCard v-if="active && markerFrame.clickable" :marker="markerFrame">
-        <template #default="{ marker: m }">
-          <slot
-            v-if="hasTemplateSlot"
-            :name="slotName"
-            :marker="m"
-          />
-          <slot
-            v-else-if="hasDefaultCardSlot"
-            name="card"
-            :marker="m"
-          />
-          <template v-else>
-            <div
-              class="flex min-h-0 flex-[0_0_50%] flex-col items-center justify-center gap-1 border-b border-[rgba(0,255,255,0.25)] px-2 py-1.5"
-            >
-              <span class="text-[13px] font-bold text-[#00ffff] [text-shadow:0_0_8px_rgba(0,255,255,0.5)]">
-                {{ m.name }}
-              </span>
-              <span
-                class="text-[10px] text-[#00ff88]"
-                :class="!m.online ? '!text-[#999]' : ''"
-              >
-                {{ m.online ? '在线' : '离线' }}
-              </span>
-            </div>
-            <div
-              class="flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden bg-[rgba(0,0,0,0.3)]"
-            >
-              <img
-                v-if="m.imageUrl"
-                :src="m.imageUrl"
-                alt=""
-                class="block h-auto max-h-full w-auto max-w-full object-contain"
-              />
+      <Transition name="house-marker-card" :duration="{ enter: 860, leave: 620 }">
+        <HouseMarkerCard v-if="active && markerFrame.clickable" :marker="markerFrame">
+          <template #default="{ marker: m }">
+            <slot
+              v-if="hasTemplateSlot"
+              :name="slotName"
+              :marker="m"
+            />
+            <slot
+              v-else-if="hasDefaultCardSlot"
+              name="card"
+              :marker="m"
+            />
+            <template v-else>
               <div
-                v-else
-                class="text-sm tracking-wide text-[rgba(157,253,255,0.9)] [text-shadow:0_0_8px_rgba(0,255,255,0.35)]"
+                class="flex min-h-0 flex-[0_0_50%] flex-col items-center justify-center gap-1 border-b border-[rgba(0,255,255,0.25)] px-2 py-1.5"
               >
-                实时图像暂不可用
+                <span class="text-[13px] font-bold text-[#00ffff] [text-shadow:0_0_8px_rgba(0,255,255,0.5)]">
+                  {{ m.name }}
+                </span>
+                <span
+                  class="text-[10px] text-[#00ff88]"
+                  :class="!m.online ? '!text-[#999]' : ''"
+                >
+                  {{ m.online ? '在线' : '离线' }}
+                </span>
               </div>
-            </div>
+              <div
+                class="flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden bg-[rgba(0,0,0,0.3)]"
+              >
+                <img
+                  v-if="m.imageUrl"
+                  :src="m.imageUrl"
+                  alt=""
+                  class="block h-auto max-h-full w-auto max-w-full object-contain"
+                />
+                <div
+                  v-else
+                  class="text-sm tracking-wide text-[rgba(157,253,255,0.9)] [text-shadow:0_0_8px_rgba(0,255,255,0.35)]"
+                >
+                  实时图像暂不可用
+                </div>
+              </div>
+            </template>
           </template>
-        </template>
-      </HouseMarkerCard>
+        </HouseMarkerCard>
+      </Transition>
     </div>
   </div>
 </template>

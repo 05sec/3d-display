@@ -28,6 +28,8 @@ import { RadialGradientShader } from '@/mini3d/shader/RadialGradientShader';
 import type { HouseScreenBindings } from './houseScreenInjection';
 import HouseMarkerAnchorDevice from './HouseMarkerAnchorDevice.vue';
 import HouseYuyinDevice from './HouseYuyinDevice.vue';
+import HouseHaCameraDevice from './HouseHaCameraDevice.vue';
+import { SPEAKER_AGENT_TMALL, SPEAKER_AGENT_XIAOAI } from './houseMarkerConstants';
 import { HOUSE_SCREEN_KEY } from './houseScreenInjection';
 
 type HouseSceneConfig = {
@@ -372,10 +374,12 @@ const props = withDefaults(
   defineProps<{
     rotationPaused?: boolean;
     rotationSpeed?: number;
+    carouselEnabled?: boolean;
   }>(),
   {
     rotationPaused: false,
     rotationSpeed: (Math.PI * 2) / 60,
+    carouselEnabled: true,
   },
 );
 
@@ -392,22 +396,76 @@ provide(HOUSE_SCREEN_KEY, activeCanvasScreen);
 
 const assets = shallowRef<Resource | null>(null);
 const activeMarkerId = ref<string | null>(null);
+const carouselMarkerIds = [
+  'marker-speaker-xiaoai',
+  'marker-speaker-tmall',
+  'marker-camera-c500',
+  'marker-camera-2k-2d07',
+];
+let carouselTimer: number | null = null;
 
 const handleFullscreenChange = () => {
   activeCanvasScreen.value?.setFullscreenMode?.(!!document.fullscreenElement);
 };
 
 function syncSceneState() {
-  const pausedByMarker = !!activeMarkerId.value;
-  const paused = props.rotationPaused || pausedByMarker;
+  const hasActiveMarker = !!activeMarkerId.value;
+  const paused = props.rotationPaused;
   activeCanvasScreen.value?.setRotationPaused(paused);
-  emit('panel-visibility-change', !pausedByMarker);
+  emit('panel-visibility-change', !hasActiveMarker);
   emit('rotation-paused-change', paused);
+}
+
+function clearCarouselTimer() {
+  if (carouselTimer !== null) {
+    window.clearTimeout(carouselTimer);
+    carouselTimer = null;
+  }
+}
+
+function pickNextCarouselMarker() {
+  const candidates = carouselMarkerIds.filter((id) => id !== activeMarkerId.value);
+  const pool = candidates.length ? candidates : carouselMarkerIds;
+  return pool[Math.floor(Math.random() * pool.length)] ?? null;
+}
+
+function scheduleCarouselNext(delay = 5000) {
+  if (!props.carouselEnabled) return;
+  clearCarouselTimer();
+  carouselTimer = window.setTimeout(() => {
+    if (!props.carouselEnabled) return;
+    activeMarkerId.value = null;
+    syncSceneState();
+
+    carouselTimer = window.setTimeout(() => {
+      if (!props.carouselEnabled) return;
+      const nextMarkerId = pickNextCarouselMarker();
+      if (nextMarkerId) {
+        activeMarkerId.value = nextMarkerId;
+        syncSceneState();
+      }
+      scheduleCarouselNext(5000);
+    }, 900);
+  }, delay);
+}
+
+function startMarkerCarousel() {
+  if (!props.carouselEnabled) return;
+  clearCarouselTimer();
+  const nextMarkerId = pickNextCarouselMarker();
+  if (nextMarkerId) {
+    activeMarkerId.value = nextMarkerId;
+    syncSceneState();
+  }
+  scheduleCarouselNext(5000);
 }
 
 function handleToggleMarker(markerId: string) {
   activeMarkerId.value = activeMarkerId.value === markerId ? null : markerId;
   syncSceneState();
+  if (props.carouselEnabled) {
+    scheduleCarouselNext(5000);
+  }
 }
 
 onMounted(() => {
@@ -441,6 +499,7 @@ onMounted(() => {
     screen.time.resume();
     screen.animateTl?.timeScale(1);
     screen.animateTl?.play();
+    startMarkerCarousel();
   });
 
   document.addEventListener('fullscreenchange', handleFullscreenChange);
@@ -460,7 +519,21 @@ watch(
   },
 );
 
+watch(
+  () => props.carouselEnabled,
+  (enabled) => {
+    clearCarouselTimer();
+    if (!enabled) {
+      activeMarkerId.value = null;
+      syncSceneState();
+      return;
+    }
+    startMarkerCarousel();
+  },
+);
+
 onBeforeUnmount(() => {
+  clearCarouselTimer();
   document.removeEventListener('fullscreenchange', handleFullscreenChange);
   activeCanvasScreen.value?.setFullscreenMode?.(false);
   if (activeCanvasScreen.value?.animateTl) {
@@ -500,6 +573,7 @@ onBeforeUnmount(() => {
       </HouseMarkerAnchorDevice>
       <HouseYuyinDevice
         device-id="marker-speaker-xiaoai"
+        :agent-id="SPEAKER_AGENT_XIAOAI"
         name="小爱触屏音箱8"
         :local-x="1"
         :local-y="-5.2"
@@ -516,6 +590,7 @@ onBeforeUnmount(() => {
       </HouseYuyinDevice>
       <HouseYuyinDevice
         device-id="marker-speaker-tmall"
+        :agent-id="SPEAKER_AGENT_TMALL"
         name="天猫精灵CC8Pro"
         :local-x="0"
         :local-y="0"
@@ -594,22 +669,26 @@ onBeforeUnmount(() => {
           <slot name="speaker-card" :marker="marker" />
         </template>
       </HouseMarkerAnchorDevice>
-      <HouseMarkerAnchorDevice
-        marker-id="marker-camera-c500"
-        name="米家摄像头C500 双摄版"
+      <HouseHaCameraDevice
+        device-id="marker-camera-c500"
+        entity-id="camera.xiaomi_2k_770a"
+        name="小米摄像头770A"
         :local-x="-10.6"
         :local-y="7.2"
         :local-z="3.8"
         :active="activeMarkerId === 'marker-camera-c500'"
         @toggle="handleToggleMarker"
-      >
-        <template #card="{ marker }">
-          <slot name="card" :marker="marker" />
-        </template>
-        <template #speaker-card="{ marker }">
-          <slot name="speaker-card" :marker="marker" />
-        </template>
-      </HouseMarkerAnchorDevice>
+      />
+      <HouseHaCameraDevice
+        device-id="marker-camera-2k-2d07"
+        entity-id="camera.xiaomi_2k_2d07"
+        name="小米摄像头2D07"
+        :local-x="-8.9"
+        :local-y="6.4"
+        :local-z="3.2"
+        :active="activeMarkerId === 'marker-camera-2k-2d07'"
+        @toggle="handleToggleMarker"
+      />
       <HouseMarkerAnchorDevice
         marker-id="marker-ceiling-light"
         name="米家客厅吸顶灯"
